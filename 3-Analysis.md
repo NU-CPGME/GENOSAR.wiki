@@ -10,7 +10,7 @@ Sequencing and read data processing instructions can be found on the [GENOSAR Se
 
 <br>
 
-#### 1.  Set isolate name and sequence read variables
+## 1.  Set isolate name and sequence read variables
 
 Examples shown below. Please modify for each sequenced isolate. 
 
@@ -32,7 +32,7 @@ reads=$( realpath /path/to/GSAR-XX-YYYY-MM-DD.fastq.gz ) ## Example path to read
 
 <br>
 
-#### 2. Activate the first conda environment
+## 2. Activate the first conda environment
 
 Also, create the analysis directory:
 
@@ -46,7 +46,7 @@ mkdir -p ${iso}_results
 
 <br>
 
-#### 3.	Use [Nanoplot](https://github.com/wdecoster/nanoplot) to assess read counts and quality
+## 3.	Use [Nanoplot](https://github.com/wdecoster/nanoplot) to assess read counts and quality
 
 ```Shell
 nanoplot \
@@ -59,9 +59,9 @@ cp 01_nanoplot/NanoStats.txt ${iso}_results/${iso}_nanoplot.txt
 
 <br>
 
-#### 4. Assemble the genome with [Autocycler](https://github.com/rrwick/Autocycler)
+## 4. Assemble the genome with [Autocycler](https://github.com/rrwick/Autocycler)
 
-##### 4A. Subsamble reads
+### 4A. Subsamble reads
 
 ```Shell
 autocycler subsample \
@@ -71,7 +71,7 @@ autocycler subsample \
     --count 8 2> >(tee subsample.err)
 ``` 
 
-##### 4B. Generate assemblies
+### 4B. Generate assemblies
 
 ```Shell
 mkdir -p 03_assemblies
@@ -94,7 +94,7 @@ do
 done
 ```
 
-##### 4C. Reconcile assemblies
+### 4C. Reconcile assemblies
 
 ```Shell
 autocycler compress \
@@ -129,7 +129,7 @@ View the `04_autocycler/consensus_assembly.png` file to quickly check for assemb
 
 <br>
 
-#### 5. Polish with [medaka](https://github.com/nanoporetech/medaka)
+## 5. Polish with [medaka](https://github.com/nanoporetech/medaka)
 
 ```Shell
 medaka_consensus \
@@ -142,7 +142,7 @@ medaka_consensus \
 
 <br>
 
-#### 6. Rotate sequences with [dnaapler](https://dnaapler.readthedocs.io/en/latest/)
+## 6. Rotate sequences with [dnaapler](https://dnaapler.readthedocs.io/en/latest/)
 
 ```Shell
 dnaapler all \
@@ -156,7 +156,7 @@ cp 06_dnaapler/dnaapler_reoriented.fasta ${iso}.fasta
 
 <br>
 
-#### 7. Activate the second conda environment
+## 7. Activate the second conda environment
 
 ```Shell
 conda deactivate
@@ -165,7 +165,7 @@ conda activate genosar_pt2_env
 
 <br>
 
-#### 8. Quality control with [BUSCO](https://busco.ezlab.org/)
+## 8. Quality control with [BUSCO](https://busco.ezlab.org/)
 
 Use BUSCO to assess completeness and contamination levels.
 
@@ -186,7 +186,7 @@ cp busco/short_summary.specific.enterobacteriaceae_odb12.busco.txt \
 
 <br>
 
-#### 9.  Species estimation with [sourmash](https://sourmash.readthedocs.io/en/latest/)
+## 9.  Species estimation with [sourmash](https://sourmash.readthedocs.io/en/latest/)
 
 We'll use a [custom Gammaproteobacteria database](Custom-sourmash-database.md) generated from NCBI reference sequences and override the default threshold of 5 to improve the specificity of the species identification.
 
@@ -207,7 +207,7 @@ Check the output of the commands to verify the species for the next two steps.
 
 <br>
 
-#### 10. Multi-locus sequence typing
+## 10. Multi-locus sequence typing
 
 > [!NOTE]
 > For the `-o` option, use "**KP**" for *K. pneumoniae* and "**EC**" for *E coli*.
@@ -221,7 +221,7 @@ perl ${gsar_dir}/scripts/mlst_profiler/mlst_profiler.pl \
 
 <br>
 
-#### 11. Resistance factor identificaiton with [AMRFinder](https://www.ncbi.nlm.nih.gov/pathogens/antimicrobial-resistance/AMRFinder/)
+## 11. Resistance factor identificaiton with [AMRFinder](https://www.ncbi.nlm.nih.gov/pathogens/antimicrobial-resistance/AMRFinder/)
 
 > [!NOTE]
 > Options for `-O` are "**Klebsiella_pneumoniae**" or "**Escherichia**"
