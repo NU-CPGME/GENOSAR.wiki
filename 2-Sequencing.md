@@ -1,6 +1,6 @@
 # GENOSAR Data Conventions and Sequencing Approach
 
-#### 1.  Study naming for isolates and sequences
+## 1.  Study naming for isolates and sequences
 
 Isolate and sequence names will consist of four to five identifier sections. Separate identifier sections with dashes "-". 
 
@@ -43,7 +43,7 @@ Example 3 with optional identifier: **GSAR-PE-KP-13579-2B**
 
 <br>
 
-#### 2.	MinKNOW basecalling and demultiplexing:
+## 2.	MinKNOW basecalling and demultiplexing:
 
 Option | Setting | Notes
 --- | --- | ---
@@ -66,7 +66,7 @@ Option | Setting | Notes
 
 <br>
 
-#### 3.  Create barcode list 
+## 3.  Create barcode list 
 
 List can be saved as a tab-separated text file. 
 
@@ -87,7 +87,7 @@ barcode03 | GSAR-ZA-EC-28274
 
 <br>
 
-#### 4. Merge pass_filter reads by barcode id
+## 4. Merge pass_filter reads by barcode id
 
 In the run output directory create a directory named `fastq` and combine the demultiplexed read files in `fastq_pass` into separate files named for the isolate IDs. 
 
