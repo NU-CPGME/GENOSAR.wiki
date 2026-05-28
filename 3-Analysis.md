@@ -6,7 +6,7 @@ The analysis steps are performed for each sequenced genome.
 > Make sure to download the scripts, install software, and set environment variables first! 
 > Follow the instructions found on the [GENOSAR Setup](1-Setup.md) page.
 
-Sequencing and read data processing instructions can be found on the [GENOSAR Sequencing](2-Sequencing.md) page.
+Sequencing and read data processing instructions can be found on the [GENOSAR Sequencing](2-Sequencing) page.
 
 <br>
 
@@ -189,7 +189,7 @@ cp busco/short_summary.specific.enterobacteriaceae_odb12.busco.txt \
 
 ## 9.  Species estimation with [sourmash](https://sourmash.readthedocs.io/en/latest/)
 
-We'll use a [custom Gammaproteobacteria database](Custom-sourmash-database.md) generated from NCBI reference sequences and override the default threshold of 5 to improve the specificity of the species identification.
+We'll use a [custom Gammaproteobacteria database](Custom-sourmash-database) generated from NCBI reference sequences and override the default threshold of 5 to improve the specificity of the species identification.
 
 ```Shell
 sourmash sketch dna \
