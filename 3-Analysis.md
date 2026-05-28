@@ -117,7 +117,7 @@ autocycler combine \
     --autocycler_dir 04_autocycler \
     --in_gfas 04_autocycler/clustering/qc_pass/cluster_*/5_final.gfa
 
-autocycler table > ${iso}_results/autocycler.tsv
+autocycler table > ${iso}_results/${iso}_autocycler.txt
 autocycler table -a \. -n $iso >> ${iso}_results/${iso}_autocycler.txt
 
 BandageNG image \
@@ -146,12 +146,13 @@ medaka_consensus \
 
 ```Shell
 dnaapler all \
-  -i ../05_medaka/consensus.fasta \
+  -i 05_medaka/consensus.fasta \
   -o 06_dnaapler \
   -t ${gsar_threads} \
   -a nearest \
   -f
 cp 06_dnaapler/dnaapler_reoriented.fasta ${iso}.fasta
+gzip -c ${iso}.fasta > ${iso}_results/${iso}.fasta.gz
 ```
 
 <br>

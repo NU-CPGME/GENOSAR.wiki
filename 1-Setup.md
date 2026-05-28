@@ -36,9 +36,10 @@ cd GENOSAR
 
 ## 5. Set environment variables
 
+The variable `shellname` will be "zsh" on MacOS systems and "bash" on most Linux systems.
+
 ```Shell
 shellname=$( echo $0 | perl -pe "s/^-//" )
-## shellname will be "zsh" on MacOS systems and "bash" on most Linux systems.
 
 echo "export gsar_dir=$( realpath . )" >> ~/.${shellname}rc
 echo "export gsar_threads=$( nproc --all )" >> ~/.${shellname}rc
