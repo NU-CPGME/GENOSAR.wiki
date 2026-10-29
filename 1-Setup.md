@@ -58,9 +58,9 @@ mamba env create -y -f ${gsar_dir}/conda_environments/genosar_pt1_environment.ya
 mamba env create -y -f ${gsar_dir}/conda_environments/genosar_pt2_environment.yaml
 ```
 
-## 7. Download the BUSCO and AMRFinder databases
+## 7. Download the BUSCO, AMRFinder, and PlasmidFinder databases
 
-The database is ~130 Mb. Downloading it now will prevent it having to be re-downloaded every time that BUSCO is run during the analysis steps. 
+The BUSCO database is ~130 Mb.  
 
 ```Shell
 cd ${gsar_dir}/databases
@@ -77,7 +77,7 @@ cd ../..
 
 ## Additional steps
 
-If you followed the instructions above prior to **October 2026**, you will need to install PlasmidFinder into the conda environment spearately and downnload its database in the databases folder. 
+If you followed the instructions above prior to **October 2026**, you will need to install PlasmidFinder into the conda environment spearately and downnload its database into the databases folder. 
 
 ```Shell
 pwd=$(pwd)

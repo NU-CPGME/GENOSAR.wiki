@@ -267,7 +267,7 @@ amrfinder \
 ## 13. Plasmid typing with [PlasmidFinder](https://github.com/genomicepidemiology/plasmidfinder) (NEW)
 
 > [!NOTE]
-> If you set up the GENOSAR conda environments before November 2026, you will need to install PlasmidFinder before runnin this step. Follow the directions in the GENOSAR Environment Setup page [here](1-Setup#Additional-steps). 
+> If you set up the GENOSAR conda environments before November 2026, you will need to install PlasmidFinder before running this step. Follow the directions in the GENOSAR Environment Setup page [here](1-Setup#Additional-steps). 
 
 ```Shell
 python -m plasmidfinder \
