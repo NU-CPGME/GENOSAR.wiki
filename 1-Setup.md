@@ -1,11 +1,12 @@
 # GENOSAR Analysis - Environment Setup
+*Version: 2026-10-21.1*
 
 Steps to obtain data and software and set up the conda environments and environmental variables. 
 
  ## 1. Install [Mamba](https://mamba.readthedocs.io/en/latest/installation/mamba-installation.html)
 
-* *Option A* (fresh install): Install [Micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
-* *Option B* (fresh install): Install mamba from [Miniforge](https://github.com/conda-forge/miniforge#unix-like-platforms-macos-linux--wsl)
+* *Option A* (fresh install): Install mamba from [Miniforge](https://github.com/conda-forge/miniforge#unix-like-platforms-macos-linux--wsl)
+* *Option B* (fresh install): Install [Micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
 * *Option C* (Conda already installed): Install mamba in the base environment:
     ```Shell
     conda install -n base -c conda-forge mamba
@@ -57,7 +58,7 @@ mamba env create -y -f ${gsar_dir}/conda_environments/genosar_pt1_environment.ya
 mamba env create -y -f ${gsar_dir}/conda_environments/genosar_pt2_environment.yaml
 ```
 
-## 7. Download the BUSCO database
+## 7. Download the BUSCO and AMRFinder databases
 
 The database is ~130 Mb. Downloading it now will prevent it having to be re-downloaded every time that BUSCO is run during the analysis steps. 
 
@@ -65,6 +66,26 @@ The database is ~130 Mb. Downloading it now will prevent it having to be re-down
 cd ${gsar_dir}/databases
 conda activate genosar_pt2_env
 busco --download enterobacteriaceae_odb12
+amrfinder -u
+git clone https://bitbucket.org/genomicepidemiology/plasmidfinder_db.git
+cd plasmidfinder_db
+python3 INSTALL.py kma_index
 conda deactivate
-cd ..
+cd ../..
+```
+
+
+## Additional steps
+
+If you followed the instructions above prior to **October 2026**, you will need to install PlasmidFinder into the conda environment spearately and downnload its database in the databases folder. 
+
+```Shell
+pwd=$(pwd)
+cd ${gsar_dir}/databases
+conda activate genosar_pt2_env
+mamba install -y -c bioconda plasmidfinder=3.0.3
+git clone https://bitbucket.org/genomicepidemiology/plasmidfinder_db.git
+cd plasmidfinder_db
+python3 INSTALL.py kma_index
+cd $pwd
 ```

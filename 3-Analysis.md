@@ -1,6 +1,7 @@
 # GENOSAR Sequence Analysis Steps
+*Version: 2026-10-21.1*
 
-The analysis steps are performed for each sequenced genome. 
+The analysis steps below are performed for each sequenced genome individually.
 
 > [!IMPORTANT]
 > Make sure to download the scripts, install software, and set environment variables first! 
@@ -27,7 +28,7 @@ reads=$( realpath /path/to/GSAR-XX-YYYY-MM-DD.fastq.gz ) ## Example path to read
 >     cat ${gsar_dir}/examples/KP.fastq.gz.part-* > ${gsar_dir}/examples/KP.fastq.gz
 > fi
 > reads="${gsar_dir}/examples/KP.fastq.gz"
-> iso="KP_test"
+> iso="GSAR-XX-KP-00000"
 > ```
 
 <br>
@@ -42,6 +43,7 @@ conda activate genosar_pt1_env
 mkdir -p $iso
 cd $iso
 mkdir -p ${iso}_results
+mkdir -p temporary_files
 ```
 
 <br>
@@ -51,10 +53,11 @@ mkdir -p ${iso}_results
 ```Shell
 nanoplot \
     -t ${gsar_threads} \
-    -o 01_nanoplot \
+    -o temporary_files/01_nanoplot \
     --fastq_rich $reads
 
-cp 01_nanoplot/NanoStats.txt ${iso}_results/${iso}_nanoplot.txt 
+cp temporary_files/01_nanoplot/NanoStats.txt ${iso}_results/${iso}_NanoStats.txt
+cp temporary_files/01_nanoplot/NanoPlot-report.html ${iso}_results/${iso}_NanoPlot-report.html
 ```
 
 <br>
@@ -66,30 +69,31 @@ cp 01_nanoplot/NanoStats.txt ${iso}_results/${iso}_nanoplot.txt
 ```Shell
 autocycler subsample \
     --reads $reads \
-    --out_dir 02_read_subsets \
+    --out_dir temporary_files/02_read_subsets \
     --genome_size 5500000 \
-    --count 8 2> >(tee subsample.err)
+    --count 6 2> >(tee temporary_files/subsample.err)
+mv temporary_files/subsample.err temporary_files/02_read_subsets/
 ``` 
 
 ### 4B. Generate assemblies
 
 ```Shell
-mkdir -p 03_assemblies
-for subset in {1..8}
+mkdir -p temporary_files/03_assemblies
+for subset in {1..6}
 do
     subset=$(printf "%02d" $subset)
     for assembler in flye miniasm raven
     do
-    echo "Running ${assembler} on read subset ${subset}"
+    echo -e "\nRunning \e[7;32m${assembler}\e[0m on read subset \e[7;32m${subset}\e[0m"
     autocycler helper \
         ${assembler} \
-        --reads 02_read_subsets/sample_${subset}.fastq \
-        --out_prefix 03_assemblies/assembly_${subset}_${assembler} \
+        --reads temporary_files/02_read_subsets/sample_${subset}.fastq \
+        --out_prefix temporary_files/03_assemblies/assembly_${subset}_${assembler} \
         --genome_size 5500000 \
         --read_type ont_r10 \
         --threads ${gsar_threads} \
-        > >(tee 03_assemblies/assembly_${subset}_${assembler}.out) \
-        2> >(tee 03_assemblies/assembly_${subset}_${assembler}.err)
+        > >(tee temporary_files/03_assemblies/assembly_${subset}_${assembler}.out) \
+        2> >(tee temporary_files/03_assemblies/assembly_${subset}_${assembler}.err)
     done
 done
 ```
@@ -98,13 +102,13 @@ done
 
 ```Shell
 autocycler compress \
-    --assemblies_dir 03_assemblies \
-    --autocycler_dir 04_autocycler \
+    --assemblies_dir temporary_files/03_assemblies \
+    --autocycler_dir temporary_files/04_autocycler \
     --threads ${gsar_threads}
 
-autocycler cluster --autocycler_dir 04_autocycler
+autocycler cluster --autocycler_dir temporary_files/04_autocycler
 
-for c in 04_autocycler/clustering/qc_pass/cluster_*
+for c in temporary_files/04_autocycler/clustering/qc_pass/cluster_*
 do
     c_name=`basename $c`
     echo "$c_name"
@@ -114,18 +118,19 @@ do
 done
 
 autocycler combine \
-    --autocycler_dir 04_autocycler \
-    --in_gfas 04_autocycler/clustering/qc_pass/cluster_*/5_final.gfa
+    --autocycler_dir temporary_files/04_autocycler \
+    --in_gfas temporary_files/04_autocycler/clustering/qc_pass/cluster_*/5_final.gfa
 
 autocycler table > ${iso}_results/${iso}_autocycler.txt
-autocycler table -a \. -n $iso >> ${iso}_results/${iso}_autocycler.txt
+autocycler table -a temporary_files -n $iso >> ${iso}_results/${iso}_autocycler.txt
 
 BandageNG image \
-    04_autocycler/consensus_assembly.gfa \
-    04_autocycler/consensus_assembly.png
+    temporary_files/04_autocycler/consensus_assembly.gfa \
+    temporary_files/04_autocycler/consensus_assembly.png
+cp temporary_files/04_autocycler/consensus_assembly.png ${iso}_results/${iso}_consensus_assembly.png
 ```
 
-View the `04_autocycler/consensus_assembly.png` file to quickly check for assembly issues.
+View the `temporary_files/04_autocycler/consensus_assembly.png` file to quickly assess for assembly issues. See the [View assembly graph in Bandage](https://github.com/rrwick/Autocycler/wiki/How-to-assess-an-Autocycler-assembly#view-assembly-graph-in-bandage) section of the Autocycler wiki for examples of successful and unsuccessful assembly results.
 
 <br>
 
@@ -134,8 +139,8 @@ View the `04_autocycler/consensus_assembly.png` file to quickly check for assemb
 ```Shell
 medaka_consensus \
   -i $reads \
-  -d 04_autocycler/consensus_assembly.fasta \
-  -o 05_medaka \
+  -d temporary_files/04_autocycler/consensus_assembly.fasta \
+  -o temporary_files/05_medaka \
   -t ${gsar_threads} \
   -f --bacteria  
 ```
@@ -146,13 +151,13 @@ medaka_consensus \
 
 ```Shell
 dnaapler all \
-  -i 05_medaka/consensus.fasta \
-  -o 06_dnaapler \
+  -i temporary_files/05_medaka/consensus.fasta \
+  -o temporary_files/06_dnaapler \
   -t ${gsar_threads} \
   -a nearest \
   -f
-cp 06_dnaapler/dnaapler_reoriented.fasta ${iso}.fasta
-gzip -c ${iso}.fasta > ${iso}_results/${iso}.fasta.gz
+cp temporary_files/06_dnaapler/dnaapler_reoriented.fasta temporary_files/${iso}.fasta
+gzip -c temporary_files/${iso}.fasta > ${iso}_results/${iso}.fasta.gz
 ```
 
 <br>
@@ -171,8 +176,8 @@ conda activate genosar_pt2_env
 Use BUSCO to assess completeness and contamination levels.
 
 ```Shell
-mkdir -p 07_analysis
-cd 07_analysis
+mkdir -p temporary_files/07_analysis
+cd temporary_files/07_analysis
 
 busco -i ../${iso}.fasta \
     -m genome \
@@ -182,7 +187,7 @@ busco -i ../${iso}.fasta \
     -c ${gsar_threads}
 
 cp busco/short_summary.specific.enterobacteriaceae_odb12.busco.txt \
-  ../${iso}_results/${iso}_busco.txt
+  ../../${iso}_results/${iso}_busco.txt
 ```
 
 <br>
@@ -201,37 +206,108 @@ sourmash lca classify \
     --db ${gsar_dir}/databases/gammaproteobacteria.lca.json.gz \
     --threshold 10 \
     --query ${iso}.fasta.sig | \
-    tee ../${iso}_results/${iso}_sourmash.txt
+    tee ../../${iso}_results/${iso}_sourmash.txt
 ```
 
 Check the output of the commands to verify the species for the next two steps. 
 
 <br>
 
-## 10. Multi-locus sequence typing
+## 11. Set species variables for subsequent steps
 
 > [!NOTE]
-> For the `-o` option, use "**KP**" for *K. pneumoniae* and "**EC**" for *E coli*.
+> This step will take the species from the isolate ID you set in Step 1 above and apply it to the commands in Steps 11 and 12. If the isolate ID doesn't follow the GENOSAR standard naming conventions in [this document](2-Sequencing) or is a species other than K. pneumoniae or E. coli you will have to manually adjust the species in Step 11 (`-o`) and Step 12 (`-O`).
+
+```Shell
+species=""
+iso_code=""
+if [[ $iso = GSAR-??-EC-* ]]; then
+     species="Escherichia"
+     iso_code="EC"
+     echo -e "\nVariable set. \$species: $species \$iso_code: $iso_code\n"
+elif [[ $iso = GSAR-??-KP-* ]]; then
+    species="Klebsiella_pneumoniae"
+    iso_code="KP"
+    echo -e "\nVaribles set. \$species: $species \$iso_code: $iso_code\n"
+else
+    echo -e "\n\e[4;31mWARNING:\e[0m Expected species not identified in '$iso'. \$species and \$iso_code variables must be set manually\n"
+fi
+```
+
+## 11. Multi-locus sequence typing
+
+> [!NOTE]
+> Options for `-o` are "**KP**" or "**EC**"
 
 ```Shell
 perl ${gsar_dir}/scripts/mlst_profiler/mlst_profiler.pl \
-    -o KP \
+    -o ${iso_code} \
     -f ../${iso}.fasta | \
-    tee ../${iso}_results/${iso}_mlst.txt
+    tee ../../${iso}_results/${iso}_mlst.txt
 ```
 
 <br>
 
-## 11. Resistance factor identificaiton with [AMRFinder](https://www.ncbi.nlm.nih.gov/pathogens/antimicrobial-resistance/AMRFinder/)
+## 12. Resistance factor identificaiton with [AMRFinder](https://www.ncbi.nlm.nih.gov/pathogens/antimicrobial-resistance/AMRFinder/)
 
 > [!NOTE]
 > Options for `-O` are "**Klebsiella_pneumoniae**" or "**Escherichia**"
 
 ```Shell
 amrfinder \
-    -O Klebsiella_pneumoniae \
+    -O ${species} \
     -n ../${iso}.fasta \
     --name $iso \
     --plus | \
-    tee ../${iso}_results/${iso}_amrfinder.txt 
+    tee ../../${iso}_results/${iso}_amrfinder.txt 
+```
+
+<br>
+
+## 13. Plasmid typing with [PlasmidFinder](https://github.com/genomicepidemiology/plasmidfinder) (NEW)
+
+> [!NOTE]
+> If you set up the GENOSAR conda environments before November 2026, you will need to install PlasmidFinder before runnin this step. Follow the directions in the GENOSAR Environment Setup page [here](1-Setup#Additional-steps). 
+
+```Shell
+python -m plasmidfinder \
+  -i ../KP_test_2.fasta \
+  -o output \
+  -p ${gsar_dir}/databases/plasmidfinder_db \
+  -x > results.json
+cp results_tab.tsv ../../${iso}_results/${iso}_plasmidfinder.txt
+
+cd ../..
+```
+
+<br>
+
+## 14. Verify outputs and upload data
+
+There will be two directories in the directory named after the `$iso` variable you set in Step 1 above (for example, "GSAR_XX_KP_00000"):
+
+Directory | Description
+--- | ---
+GSAR_XX_KP_00000_results | Contains the final output data for upload to REDCap
+temporary_files | Contains intermediate files and directories. Can be deleted after verifying the contents of the "_results" directory above. 
+
+In the "_results" directory you should find the following files, each with the isolate name as prefix:
+
+File | Description
+--- | ---
+_amrfinder.txt | Antimicrobial resistance genes and mutations
+_autocycler.txt | Genome assembly statistics
+_busco.txt | Assembly quality assessment
+_consensus_assembly.png | Genome assembly contiguity image produced by Bandage
+_mlst.txt | Multi-locus sequence type
+_NanoStats.txt | Sequence read quality trimming report (text version)
+_NanoPlot-report.html | Sequence read quality trimming report (html version)
+_plasmidfinder.txt | Plasmid type assignments
+_sourmash.txt | Species assignment
+.fasta.gz | Genome assembly sequence. File compressed with gzip
+
+If all files are present the "_results" directory can be zipped and uploaded to REDCap.
+
+```Shell
+zip -r ${iso}_results.zip ${iso}_results
 ```
